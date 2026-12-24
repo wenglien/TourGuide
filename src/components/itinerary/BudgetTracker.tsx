@@ -37,7 +37,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
         setIsLoading(true);
         try {
             const [status, expenseList] = await Promise.all([
-                calculateBudgetStatus(itineraryId, estimatedBudget),
+                calculateBudgetStatus(itineraryId, user!.uid, estimatedBudget),
                 getUserExpenses(user!.uid),
             ]);
             setBudgetStatus(status);

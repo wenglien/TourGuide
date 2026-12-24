@@ -1,0 +1,102 @@
+/* The trip board: shared itinerary, bookings, money, before-you-go. See docs/DESIGN.md. */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.board-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.board-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.board-start { justify-self: start; }
+
+.board-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3); }
+.board-head__main { min-width: 0; }
+.board-head__actions, .board-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); padding: var(--px); }
+
+.board-status { display: flex; align-items: flex-start; gap: var(--s-2); }
+.board-status svg { flex: none; margin-top: 3px; }
+
+.is-bad { color: var(--danger); font-weight: 700; }
+.is-good { color: var(--ok); }
+
+/* ---------- itinerary ---------- */
+.board-detour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.board-line { min-width: 0; }
+.board-line__tools { display: flex; margin-bottom: var(--s-4); align-items: center; justify-content: space-between; gap: var(--s-3); }
+.board-leg {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.board-leg:disabled { text-decoration: none; }
+.board-meta { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); }
+.board-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.board-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.board-add { display: grid; gap: var(--s-2); margin-top: var(--s-5); padding-top: var(--s-4); border-top: 2px solid var(--rule); }
+.board-add__row { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--px); }
+.board-add__row > :first-child { flex: 1; min-width: 0; }
+.board-add__row .btn { min-height: 48px; }
+
+/* ---------- forms in sheets ---------- */
+.board-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); padding: var(--px); }
+.board-form__wide { grid-column: 1 / -1; }
+.board-form .input { min-width: 0; }
+.board-paste { min-height: 220px; }
+.board-hours { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 2px solid var(--rule); }
+.board-hours h3 { font-size: var(--t-base); }
+.board-hours .notice { display: grid; justify-items: start; gap: var(--s-2); }
+.board-hours__table li { display: flex; gap: var(--s-4); font-size: var(--t-sm); }
+.board-hours__table li > :first-child { width: 2.5em; }
+.board-hours__table .is-today { color: var(--ink); font-weight: 700; }
+.board-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; font-weight: 700; }
+.board-check input { width: 20px; height: 20px; accent-color: var(--pipe); }
+.board-mode { justify-content: space-between; }
+.board-mode[aria-pressed="true"] { padding-inline: var(--s-3); background: var(--coin); color: var(--on-coin); }
+.board-mode[aria-pressed="true"] small { color: inherit; }
+.board-files li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); overflow-wrap: anywhere; }
+
+/* ---------- bookings ---------- */
+.board-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s-5); padding: var(--px); }
+.board-card { display: grid; align-content: start; gap: var(--s-2); min-width: 0; padding: var(--s-4); background: var(--surface); box-shadow: var(--pixel-raised); }
+.board-card h3 { font-size: var(--t-base); line-height: 1.4; overflow-wrap: anywhere; }
+.board-card__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--t-sm); }
+.board-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.board-tag { padding: 0 var(--s-2); background: var(--surface-2); font-size: var(--t-xs); font-weight: 700; }
+.board-clip { overflow: hidden; max-width: 140px; line-height: 1.4; text-overflow: ellipsis; }
+/* the number you read out at the counter */
+.board-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  background: var(--surface-2);
+  text-align: left;
+}
+.board-ref small { color: var(--ink-3); }
+.board-ref strong { font-size: var(--t-md); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
+/* ---------- lists ---------- */
+.board-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) 0; border-bottom: 2px solid var(--rule); }
+.board-rows__main, .board-transfer { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.board-rows__main { display: grid; }
+.board-rows__main small { color: var(--ink-3); font-size: var(--t-xs); }
+.board-rows__main small.is-bad { color: var(--danger); }
+.board-rows__tools { display: flex; }
+.board-transfer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.board-money__top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3); }
+.board-money__top p { display: grid; }
+.board-money__total { font-family: var(--font-hud); font-size: var(--t-xl); font-weight: 400; line-height: 1.2; }
+.board-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.board-table th { color: var(--ink-3); font-size: var(--t-xs); text-align: left; }
+.board-table td, .board-table th { padding: var(--s-2) 0; border-bottom: 2px solid var(--rule); overflow-wrap: anywhere; }
+.board-table :is(td, th):not(:first-child) { padding-left: var(--s-3); text-align: right; }
+
+.board-ready { display: grid; gap: var(--s-2); }
+.board-ready li, p.board-ready { display: flex; align-items: flex-start; gap: var(--s-2); }
+.board-ready svg { flex: none; margin-top: 4px; }
+.board-ready li > span { color: var(--ink); }
+
+.board-link { text-decoration: none; }

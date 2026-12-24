@@ -8,6 +8,8 @@ interface AddressAutocompleteProps {
     placeholder?: string;
     className?: string;
     inputId?: string;
+    /** Take over once a suggestion is chosen, instead of filling the field with it. */
+    onPick?: (placeId: string, name: string) => void;
 }
 
 declare global {
@@ -25,7 +27,7 @@ function waitForGoogleMaps(): Promise<void> {
         }
 
         let attempts = 0;
-        const maxAttempts = 50; // 5 seconds max wait
+        const maxAttempts = 150; // 15 seconds: the script loads async
 
         const checkInterval = setInterval(() => {
             attempts++;
@@ -46,6 +48,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
     placeholder,
     className = '',
     inputId,
+    onPick,
 }) => {
     const { t, language } = useLanguage();
     const defaultPlaceholder = t('generator.destination.placeholder');
@@ -147,6 +150,12 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         // Update input with the main text or description
         // Keep the short, recognisable name ("台北101", "大稻埕"), not the full postal address.
         const address = prediction.structured_formatting?.main_text || prediction.description;
+        if (onPick) {
+            setShowPredictions(false);
+            setPredictions([]);
+            onPick(prediction.place_id, address);
+            return;
+        }
         onChange(address);
         setShowPredictions(false);
 

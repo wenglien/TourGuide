@@ -8,6 +8,8 @@ import { TripPage } from '../features/trip/TripPage';
 import '../styles/base.css';
 
 const TripsPage = lazy(() => import('../features/trips/TripsPage'));
+const BoardPage = lazy(() => import('../features/board/BoardPage'));
+const JoinPage = lazy(() => import('../features/board/JoinPage'));
 const SharedTripPage = lazy(() => import('../features/shared/SharedTripPage'));
 
 const ScrollToTop: React.FC = () => {
@@ -42,6 +44,8 @@ const App: React.FC = () => (
                                 <Route path="/walk" element={<KeepState to="/" />} />
                                 <Route path="/plan" element={<KeepState to="/" />} />
                                 <Route path="/me" element={<TripsPage />} />
+                                <Route path="/t/:id" element={<BoardPage />} />
+                                <Route path="/join/:id/:code" element={<JoinPage />} />
                                 <Route path="/trip/:id" element={<SharedTripPage />} />
 
                                 <Route path="/generator" element={<KeepState to="/" />} />

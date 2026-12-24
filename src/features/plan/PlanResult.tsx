@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     ArrowUpDown, CalendarPlus, CloudRain, FileText, ListOrdered, Navigation, Pencil, RefreshCw,
     Save, Share2, Sparkles, Stamp as StampIcon, Sun, Wand2, MoreHorizontal, Star, Radio,
@@ -25,6 +26,11 @@ export const PlanResult: React.FC<{ planner: Planner }> = ({ planner: p }) => {
     const { t } = useLanguage();
     const { user } = useAuth();
     const login = useLogin();
+    const navigate = useNavigate();
+    const save = async () => {
+        const id = await p.saveAsTrip();
+        if (id) navigate(`/t/${id}`);
+    };
     const [view, setView] = useState<'line' | 'map'>('line');
     const [editingTrail, setEditingTrail] = useState<string | null>(null);
     const [moreOpen, setMoreOpen] = useState(false);
@@ -298,9 +304,9 @@ export const PlanResult: React.FC<{ planner: Planner }> = ({ planner: p }) => {
             <div className="action-bar">
                 {user ? (
                     <>
-                        <button className="btn btn-primary" onClick={() => p.save()} disabled={p.isSaving}>
+                        <button className="btn btn-primary" onClick={save} disabled={p.isSaving}>
                             {p.isSaving ? <span className="spinner" aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
-                            {p.savedItineraryId ? t('plan2.saveAgain') : t('plan2.save')}
+                            {p.savedItineraryId ? t('plan2.saveAsTrip') : t('plan2.save')}
                         </button>
                         <button className="btn btn-secondary" onClick={p.share} disabled={p.isSaving}>
                             <Share2 size={17} aria-hidden="true" /> {t('plan2.share')}

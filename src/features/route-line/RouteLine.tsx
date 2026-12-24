@@ -12,7 +12,7 @@ export interface Station {
     /** Longer note, e.g. why the AI picked it. */
     note?: React.ReactNode;
     /** Travel from the previous station, drawn on the line. */
-    legBefore?: string;
+    legBefore?: React.ReactNode;
     actions?: React.ReactNode;
     onSelect?: () => void;
     active?: boolean;

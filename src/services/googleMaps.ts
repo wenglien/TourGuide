@@ -40,6 +40,7 @@ export interface PlaceDetails {
   openingHours?: {
     open_now: boolean;
     weekday_text?: string[];
+    periods?: Array<{ open: { day: number; time: string }; close?: { day: number; time: string } }>;
   };
   priceLevel?: number;
   reviews?: Array<{
@@ -151,6 +152,10 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
           openingHours: place.opening_hours ? {
             open_now: place.opening_hours.isOpen(),
             weekday_text: place.opening_hours.weekday_text,
+            periods: place.opening_hours.periods?.map((p: any) => ({
+              open: { day: p.open.day, time: p.open.time },
+              ...(p.close ? { close: { day: p.close.day, time: p.close.time } } : {}),
+            })),
           } : undefined,
           priceLevel: place.price_level,
           photos: place.photos?.slice(0, 3).map((photo: any) => photo.getUrl({ maxWidth: 400 })),
@@ -320,7 +325,9 @@ export async function searchNearbyWithPlacesLibrary(
 export async function getDistanceMatrix(
   origin: { lat: number; lng: number },
   destination: { lat: number; lng: number },
-  travelMode: 'DRIVING' | 'TRANSIT' | 'WALKING' = 'DRIVING'
+  travelMode: 'DRIVING' | 'TRANSIT' | 'WALKING' = 'DRIVING',
+  /** Transit only: timetables differ a lot between now and the day of the trip. */
+  departureTime?: Date
 ): Promise<{ distance: number; duration: number } | null> {
   return new Promise((resolve) => {
     if (!window.google?.maps?.DistanceMatrixService) {
@@ -336,6 +343,7 @@ export async function getDistanceMatrix(
         destinations: [new window.google.maps.LatLng(destination.lat, destination.lng)],
         travelMode: window.google.maps.TravelMode[travelMode],
         unitSystem: window.google.maps.UnitSystem.METRIC,
+        ...(departureTime && travelMode === 'TRANSIT' ? { transitOptions: { departureTime } } : {}),
       },
       (response: any, status: any) => {
         if (status === 'OK' && response.rows[0].elements[0].status === 'OK') {

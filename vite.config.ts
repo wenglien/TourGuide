@@ -36,6 +36,7 @@ export default defineConfig({
             handler: 'NetworkFirst',
             options: {
               cacheName: 'google-maps-cache',
+              networkTimeoutSeconds: 5,
               expiration: {
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
@@ -50,6 +51,18 @@ export default defineConfig({
               expiration: {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+              }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-font-files',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 150, // the CJK face is split into many small files
+                maxAgeSeconds: 60 * 60 * 24 * 365
               }
             }
           }

@@ -1,5 +1,6 @@
 // Internationalization (i18n) Service - Complete Translation System
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { boardStrings } from '../features/board/strings';
 
 export type Language = 'zh-TW' | 'en';
 
@@ -11,6 +12,7 @@ interface Translations {
 }
 
 const translations: Translations = {
+    ...boardStrings,
     // ==================== Navigation ====================
     'nav.home': { 'zh-TW': '首頁', 'en': 'Home' },
     'nav.route': { 'zh-TW': 'AI路線', 'en': 'AI Route' },
@@ -703,9 +705,9 @@ const translations: Translations = {
     'plan2.leg.withCost': { 'zh-TW': '{mode} {n} 分，約 NT${cost}', 'en': '{mode} {n} min, about NT${cost}' },
     'plan2.day.optimize': { 'zh-TW': '整天改成最短順序', 'en': 'Shortest order for the day' },
     'plan2.day.openMaps': { 'zh-TW': '在 Google 地圖開啟', 'en': 'Open in Google Maps' },
-    'plan2.budget.saveFirst': { 'zh-TW': '儲存行程後就能記錄實際花費。', 'en': 'Save the trip to start tracking what you spend.' },
+    'plan2.budget.saveFirst': { 'zh-TW': '儲存行程後就能記帳、分帳。', 'en': 'Save the trip to track and split what you spend.' },
     'plan2.save': { 'zh-TW': '儲存行程', 'en': 'Save trip' },
-    'plan2.saveAgain': { 'zh-TW': '再存一份', 'en': 'Save a copy' },
+    'plan2.saveAsTrip': { 'zh-TW': '轉成旅程板', 'en': 'Turn into a trip board' },
     'plan2.share': { 'zh-TW': '分享', 'en': 'Share' },
     'plan2.loginToSave': { 'zh-TW': '登入以儲存行程', 'en': 'Sign in to save' },
     'plan2.more.title': { 'zh-TW': '更多', 'en': 'More' },
