@@ -25,7 +25,11 @@
     "build": "tsc -b && vite build",
     "lint": "eslint -c config/eslint.config.js .",
     "preview": "vite preview",
-    "deploy": "tsc -b && vite build --outDir config/dist --emptyOutDir && npx firebase-tools deploy --only hosting --config config/firebase.json"
+    "test": "vitest run src",
+    "test:rules": "npx firebase-tools emulators:exec --only firestore --project demo-rules --config config/firebase.json \"vitest run tests\"",
+    "emulators": "npx firebase-tools emulators:start --only auth,firestore --project demo-tourguide --config config/firebase.json",
+    "deploy": "tsc -b && vite build --outDir config/dist --emptyOutDir && npx firebase-tools deploy --only hosting --config config/firebase.json",
+    "deploy:rules": "npx firebase-tools deploy --only firestore:rules --config config/firebase.json"
   },
   "dependencies": {
     "firebase": "^12.7.0",
@@ -40,6 +44,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.58.2",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
@@ -53,6 +58,7 @@
     "puppeteer": "^24.37.5",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
-    "vite": "^5.4.21"
+    "vite": "^5.4.21",
+    "vitest": "^3.2.7"
   }
 }

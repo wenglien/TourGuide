@@ -12,6 +12,8 @@ import {
     getUserItineraries, getUserActivities, deleteItinerary, logActivity, getUserCheckIns, deleteCheckIn,
 } from '../../services/dbService';
 import { useLogin } from '../../app/useLogin';
+import { MyBoards } from '../board/MyBoards';
+import { useMyTrips } from '../board/useMyTrips';
 import './trips.css';
 
 type Tab = 'trips' | 'stamps' | 'activity' | 'achievements';
@@ -38,6 +40,7 @@ export const TripsPage: React.FC = () => {
     const [query, setQuery] = useState('');
     const [openStamp, setOpenStamp] = useState<any | null>(null);
     const [dataLoading, setDataLoading] = useState(true);
+    const boards = useMyTrips(user?.uid);
 
     useEffect(() => {
         if (!user) return;
@@ -71,7 +74,8 @@ export const TripsPage: React.FC = () => {
         );
     }
 
-    const cities = new Set(trips.map((i) => i.city)).size;
+    const cities = new Set([...trips.map((i) => i.city), ...boards.map((b) => b.title)]).size;
+    const tripCount = trips.length + boards.length;
 
     const removeTrip = async (trip: any) => {
         const ok = await confirm({
@@ -111,15 +115,15 @@ export const TripsPage: React.FC = () => {
     };
 
     const achievements: { Icon: LucideIcon; title: string; desc: string; current: number; goal: number }[] = [
-        { Icon: CalendarRange, title: t('achievement.firstPlan'), desc: t('achievement.firstPlan.desc'), current: trips.length, goal: 1 },
+        { Icon: CalendarRange, title: t('achievement.firstPlan'), desc: t('achievement.firstPlan.desc'), current: tripCount, goal: 1 },
         { Icon: Camera, title: t('achievement.photographer'), desc: t('achievement.photographer.desc'), current: checkIns.filter((c) => c.photo).length, goal: 1 },
-        { Icon: CalendarDays, title: t('achievement.planner'), desc: t('achievement.planner.desc'), current: trips.length, goal: 5 },
+        { Icon: CalendarDays, title: t('achievement.planner'), desc: t('achievement.planner.desc'), current: tripCount, goal: 5 },
         { Icon: Globe2, title: t('achievement.traveler'), desc: t('achievement.traveler.desc'), current: cities, goal: 3 },
         { Icon: StampIcon, title: t('achievement.explorer'), desc: t('achievement.explorer.desc'), current: checkIns.length, goal: 10 },
     ];
 
     const tabs: { id: Tab; label: string; count?: number }[] = [
-        { id: 'trips', label: t('trips.tab.trips'), count: trips.length },
+        { id: 'trips', label: t('trips.tab.trips'), count: tripCount },
         { id: 'stamps', label: t('trips.tab.stamps'), count: checkIns.length },
         { id: 'activity', label: t('trips.tab.activity') },
         { id: 'achievements', label: t('trips.tab.achievements') },
@@ -137,7 +141,7 @@ export const TripsPage: React.FC = () => {
             </header>
 
             <dl className="trips-stats">
-                <div><dt>{t('trips.stats.trips')}</dt><dd className="num">{trips.length}</dd></div>
+                <div><dt>{t('trips.stats.trips')}</dt><dd className="num">{tripCount}</dd></div>
                 <div><dt>{t('trips.stats.cities')}</dt><dd className="num">{cities}</dd></div>
                 <div><dt>{t('trips.stats.stamps')}</dt><dd className="num">{checkIns.length}</dd></div>
             </dl>
@@ -162,8 +166,9 @@ export const TripsPage: React.FC = () => {
             <section id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="trips-panel">
                 {dataLoading && <p className="subtle">{t('common.loading')}</p>}
 
+                {tab === 'trips' && <MyBoards user={user} trips={boards} query={query} />}
                 {!dataLoading && tab === 'trips' && (
-                    trips.length === 0 ? (
+                    trips.length === 0 ? boards.length === 0 && (
                         <div className="empty">
                             <p>{t('trips.empty.trips')}</p>
                             <Link to="/" className="btn btn-primary">{t('trips.empty.trips.cta')}</Link>

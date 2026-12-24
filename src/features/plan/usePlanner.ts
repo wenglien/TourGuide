@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FirebaseError } from 'firebase/app';
 import { useLocation } from 'react-router-dom';
 import type {
     GeneratedItinerary, MultiDayItinerary, TimeOfDay, TripDuration, UserPreferences,
@@ -11,17 +12,19 @@ import {
 import { CompanionService, type CompanionNotification } from '../../services/companionService';
 import { BudgetService, type TransportOption } from '../../services/budgetService';
 import { useAuth } from '../../context/AuthContext';
-import { saveItinerary, logActivity, saveCheckIn } from '../../services/dbService';
+import { saveItinerary, logActivity } from '../../services/dbService';
 import { getWeather } from '../../services/weatherService';
 import { getPersonalizedRecommendations } from '../../services/recommendationService';
 import { getCrowdInfo } from '../../services/crowdService';
-import { uploadPhoto, compressImage } from '../../services/storageService';
+import { submitCheckIn } from '../../services/checkIn';
 import { exportToPDF, exportToGoogleCalendar } from '../../services/exportService';
 import { isSameRouteOrder, optimizePlacesOrder } from '../../services/routeOptimization';
 import { itineraryTemplates, templateToPreferences } from '../../data/itineraryTemplates';
 import { useLanguage } from '../../services/i18n';
 import { generateRouteWithGemini, type AIGeneratedRoute } from '../../services/geminiRouteService';
 import { useFeedback } from '../../ui/feedbackContext';
+import { createTrip } from '../board/boardService';
+import { itineraryToStops } from '../board/fromItinerary';
 import {
     collectTrailData, hydrateTrailCache, resolveSlots, getTrailForScore, SLOTS, type TrailPlace,
 } from '../../lib/itinerary';
@@ -321,8 +324,15 @@ export function usePlanner() {
 
     const switchDay = (day: number) => {
         if (!multiDayResult || day < 1 || day > multiDayResult.days.length) return;
+        // Edits to a day live in `result`; put them back before showing another one.
+        if (result) {
+            setMultiDayResult({
+                ...multiDayResult,
+                days: multiDayResult.days.map((d) => (d.dayNumber === activeDay ? { ...d, itinerary: result } : d)),
+            });
+        }
         setActiveDay(day);
-        setResult(multiDayResult.days[day - 1].itinerary);
+        setResult(day === activeDay && result ? result : multiDayResult.days[day - 1].itinerary);
         setFreshResult(false);
     };
 
@@ -450,7 +460,37 @@ export function usePlanner() {
         }
     };
 
-    const save = async (opts: { isPublic?: boolean } = {}) => {
+    /** Saves every day as a trip board (shared editing, offline, bookings, expenses) and returns its id. */
+    const saveAsTrip = async () => {
+        if (!user || !result) return null;
+        setIsSaving(true);
+        try {
+            const days = multiDayResult ? multiDayResult.days.map((d) => (d.dayNumber === activeDay ? result : d.itinerary)) : [result];
+            const id = await createTrip(user, {
+                title: rp.city,
+                startDate: rp.date,
+                days: days.length,
+                location: resultLoc,
+                dayStart: rp.startTime,
+                stops: itineraryToStops(days, rp.pace, rp.startTime),
+            });
+            logActivity(user.uid, {
+                type: 'save',
+                title: t('generator.save'),
+                message: t('generator.save.success.message', { city: rp.city, date: rp.date }),
+            });
+            toast(t('plan2.toast.saved'));
+            return id;
+        } catch (err) {
+            const denied = err instanceof FirebaseError && err.code === 'permission-denied';
+            toast(denied ? t('share.permissionDenied') : t('generator.save.failed', { error: err instanceof Error ? err.message : '' }), 'error');
+            return null;
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const publish = async () => {
         if (!user || !result) return null;
         setIsSaving(true);
         try {
@@ -467,18 +507,9 @@ export function usePlanner() {
                     proximity: rp.proximity,
                     startTime: rp.startTime,
                 },
-                trailData: collectTrailData(result, Boolean(opts.isPublic)),
-                ...(opts.isPublic ? { isPublic: true } : {}),
+                trailData: collectTrailData(result, true),
+                isPublic: true,
             });
-            setSavedItineraryId(id);
-            if (!opts.isPublic) {
-                logActivity(user.uid, {
-                    type: 'save',
-                    title: t('generator.save'),
-                    message: t('generator.save.success.message', { city: rp.city, date: rp.date }),
-                });
-                toast(t('plan2.toast.saved'));
-            }
             return id;
         } catch (err: any) {
             if (err?.code === 'permission-denied') toast(t('share.permissionDenied'), 'error');
@@ -492,7 +523,7 @@ export function usePlanner() {
 
     const share = async () => {
         if (!user) { toast(t('auth.loginRequired'), 'error'); return; }
-        const id = await save({ isPublic: true });
+        const id = await publish();
         if (!id) return;
         const link = `${window.location.origin}/trip/${id}`;
         if (navigator.share) {
@@ -536,41 +567,9 @@ export function usePlanner() {
         onProgress: (n: number) => void,
     ) => {
         if (!user) return false;
-        let photoURL: string | undefined;
-        if (data.photo) {
-            try {
-                onProgress(10);
-                const compressed = await compressImage(data.photo);
-                onProgress(30);
-                photoURL = await uploadPhoto(compressed, user.uid, 'checkins', (p) => onProgress(30 + p * 0.7));
-                onProgress(100);
-            } catch {
-                onProgress(0);
-                toast(t('checkin.photo.failed'), 'error');
-            }
-        }
-        try {
-            await saveCheckIn({
-                userId: user.uid,
-                placeName: place.name,
-                placeAddress: place.address || '',
-                location: place.location as any,
-                note: data.note,
-                rating: data.rating,
-                photo: photoURL,
-            });
-            logActivity(user.uid, {
-                type: 'checkin',
-                title: t('checkin.title'),
-                message: t('checkin.success.message', { name: place.name }),
-            });
-            setStampedNames((prev) => new Set(prev).add(place.name));
-            toast(t('plan2.toast.stamped', { name: place.name }));
-            return true;
-        } catch {
-            toast(t('checkin.failed'), 'error');
-            return false;
-        }
+        const ok = await submitCheckIn(user.uid, place, data, onProgress, t, toast);
+        if (ok) setStampedNames((prev) => new Set(prev).add(place.name));
+        return ok;
     };
 
     const startCompanion = () => {
@@ -628,7 +627,7 @@ export function usePlanner() {
         slots, dayPlaces, budget, canGenerate, travelMinutes,
         // actions
         toggleCategory, setDestination, applyRecommendation, applyTemplate, generate, switchDay, refreshDay,
-        writeTrailPlaces, removePlace, refreshSlot, replacePlace, optimizeTrail, optimizeDay, toggleRain, save,
+        writeTrailPlaces, removePlace, refreshSlot, replacePlace, optimizeTrail, optimizeDay, toggleRain, saveAsTrip,
         share, exportPdf, exportCalendar, openPlace, checkIn, startCompanion, stopCompanion, actOnNotification,
         dismissNotification, editPreferences, cancelGenerate,
     };

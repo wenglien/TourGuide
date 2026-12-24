@@ -11,6 +11,7 @@ import { RouteLoading } from '../route-line/RouteLoading';
 import { HeroDemo } from '../home/HeroDemo';
 import { Stamp } from '../stamps/Stamp';
 import { Composer } from './Composer';
+import { useMyTrips } from '../board/useMyTrips';
 import '../plan/plan.css';
 import '../home/home.css';
 import './trip.css';
@@ -22,6 +23,7 @@ export const TripPage: React.FC = () => {
     const navigate = useNavigate();
     const [recent, setRecent] = useState<any[]>([]);
     const [stamps, setStamps] = useState<any[]>([]);
+    const boards = useMyTrips(user?.uid).slice(0, 3);
 
     useEffect(() => { window.scrollTo({ top: 0 }); }, [p.phase]);
 
@@ -85,15 +87,23 @@ export const TripPage: React.FC = () => {
                 </aside>
             </section>
 
-            {user && (recent.length > 0 || stamps.length > 0) && (
+            {user && (boards.length > 0 || recent.length > 0 || stamps.length > 0) && (
                 <section className="home-section">
                     <div className="home-section__head">
                         <h2 className="section-heading">{t('home2.recent')}</h2>
                         <Link to="/me" className="btn btn-ghost btn-sm">{t('home2.recent.all')}</Link>
                     </div>
                     <div className="home-recent">
-                        {recent.length > 0 && (
+                        {(boards.length > 0 || recent.length > 0) && (
                             <ul className="trip-rows">
+                                {boards.map((b) => (
+                                    <li key={b.id}>
+                                        <Link className="trip-row board-link" to={`/t/${b.id}`}>
+                                            <span className="trip-row__city">{b.title}</span>
+                                            <span className="trip-row__date num">{b.startDate}</span>
+                                        </Link>
+                                    </li>
+                                ))}
                                 {recent.map((trip) => (
                                     <li key={trip.id}>
                                         <button className="trip-row" onClick={() => navigate('/', { state: { savedItinerary: trip } })}>

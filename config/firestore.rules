@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function uid() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function ownsOld() { return signedIn() && resource.data.userId == uid(); }
+    function ownsNew() { return signedIn() && request.resource.data.userId == uid(); }
+
+    // ---------- shared trips ----------
+    function tripMember(tripId) {
+      return signedIn() && uid() in get(/databases/$(db)/documents/trips/$(tripId)).data.memberIds;
+    }
+
+    match /trips/{tripId} {
+      function old() { return resource.data; }
+      function next() { return request.resource.data; }
+      function changed() { return next().diff(old()).affectedKeys(); }
+
+      // Joining needs the invite code, written into the joiner's own entry. Checking a
+      // trip-level field instead would let the last person's proof admit the next one.
+      function joining() {
+        return !(uid() in old().memberIds)
+          && changed().hasOnly(['memberIds', 'members'])
+          && next().memberIds == old().memberIds.concat([uid()])
+          && next().members.diff(old().members).affectedKeys().hasOnly([uid()])
+          && old().inviteCode is string && old().inviteCode.size() >= 16
+          && next().members[uid()].code == old().inviteCode;
+      }
+      function editing() {
+        return uid() in old().memberIds
+          && next().ownerId == old().ownerId
+          && next().ownerId in next().memberIds
+          && (
+            // the owner may remove people, but nobody can be added without joining
+            (uid() == old().ownerId && old().memberIds.hasAll(next().memberIds))
+            // others may only leave
+            || (!changed().hasAny(['inviteCode'])
+                && (next().memberIds == old().memberIds
+                    || next().memberIds == old().memberIds.removeAll([uid()])))
+          );
+      }
+
+      allow read: if signedIn() && uid() in resource.data.memberIds;
+      allow create: if signedIn() && next().ownerId == uid() && next().memberIds == [uid()];
+      allow update: if signedIn() && (joining() || editing());
+      allow delete: if signedIn() && resource.data.ownerId == uid();
+
+      match /{sub}/{id} {
+        allow read, write: if sub in ['stops', 'bookings', 'files', 'expenses'] && tripMember(tripId);
+      }
+    }
+
+    // ---------- single-user data ----------
+    match /saved_itineraries/{id} {
+      allow get: if resource == null || resource.data.isPublic == true || ownsOld();
+      allow list: if ownsOld();
+      allow create: if ownsNew();
+      allow update: if ownsOld() && ownsNew();
+      allow delete: if ownsOld();
+    }
+    match /expenses/{id} {
+      allow read, delete: if ownsOld();
+      allow create: if ownsNew();
+      allow update: if ownsOld() && ownsNew();
+    }
+    match /activity_logs/{id} {
+      allow read, delete: if ownsOld();
+      allow create: if ownsNew();
+    }
+    match /check_ins/{id} {
+      allow read, delete: if ownsOld();
+      allow create: if ownsNew();
+    }
+    match /users/{id} {
+      allow read, update: if signedIn() && uid() == id;
+      allow create: if ownsNew();
+    }
+  }
+}

@@ -66,6 +66,18 @@ How long decides the mode:
 </tr>
 </table>
 
+### The trip board
+
+Saving a trip turns every day of it into a board at `/t/:id`. You can also start an empty one from **My trips**.
+
+- **Plan**: search for a place or tap the map to pin it, drag to reorder, and get walking, transit and driving times for each leg. If the order doubles back, the board says by how much and offers a shorter one. Times marked as estimates come from distance, not from Google.
+- **Edit together**: send an invite link and everyone edits the same board live. The owner can remove people or replace the link.
+- **Bookings**: import `.eml` emails, `.ics` calendars, PDFs and screenshots, or paste a confirmation. They are read on the device and you check the result before saving. There is no address to forward emails to, because that needs a mail server.
+- **Money**: record who paid and who shares it, in any currency, and see the fewest payments that settle it.
+- **Get ready**: what is stored offline, a PDF, a calendar file with alerts, and the stops nobody has confirmed on the official site yet.
+
+Boards open and can be edited offline. Maps and navigation do not work offline. Opening hours are the usual weekly ones, so holidays and sold-out tickets still need a check on the official site.
+
 ### About the look
 
 The pixels live in the objects: ? blocks, coins, the traveller, notched block edges, segmented meters and the ground at the bottom of every page. The text stays sharp, set in Chiron GoRound TC with Bungee for the clock and scores. Everything moves in frames, like an 8-bit game. Anything that moves on its own stops when your system asks for reduced motion. The full rules are in [DESIGN.md](docs/DESIGN.md).
@@ -113,6 +125,10 @@ Vite reads these at build time, and they **end up in the browser bundle**. Read 
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint |
+| `npm test` | Unit tests for scheduling, opening hours, settling up and booking import |
+| `npm run test:rules` | Firestore rules tests (needs Java for the emulator) |
+| `npm run emulators` | Local Auth and Firestore. Run the app with `VITE_FIREBASE_EMULATORS=1` to use them |
+| `npm run deploy:rules` | Deploy `config/firestore.rules`. **This replaces the rules in your project**, so compare them first |
 | `npm run deploy` | Build and deploy to Firebase Hosting (point `config/.firebaserc` at your own project first) |
 | `node tools/gen-pixel-sprites.mjs src/assets/pixel` | Redraw the pixel sprites from their character maps |
 | `python3 tools/gen-readme-art.py <font-dir>` | Redraw the README art (needs `fonttools` and the font files listed in the script) |
@@ -144,6 +160,7 @@ src/
     walk/       Single-walk result
     route-line/ RouteLine diagram, DayScrubber level, loading bar
     stamps/     Pixel stamp badge
+    board/      Trip board: shared plan, bookings, expenses, offline
     trips/      "My trips": saved trips, stamp book, achievements
     shared/     Public share page
   components/   Map, address autocomplete, budget meter, reorder list
@@ -168,7 +185,7 @@ TourGuide is a client-side app, so anything prefixed `VITE_` is visible to every
 > **Do not ship a Groq key you care about.** For production, move the LLM calls behind your own endpoint (for example a Cloud Function) and keep the key server-side. Until then, set a spending limit on the key.
 
 - **Restrict the Google Maps key** by HTTP referrer and to the APIs listed above.
-- **Write Firestore and Storage security rules** so users can only read and write their own documents. Shared itineraries are the only public reads.
+- **Deploy the Firestore rules** in `config/firestore.rules` (`npm run deploy:rules`). Trip boards do not work without them. Users can only reach their own documents and the trips they joined; publicly shared itineraries are the only public reads. Storage rules are not included, so write your own.
 - Never commit `.env`. It is in `.gitignore`; `.env.example` lists the variable names only.
 
 Found a vulnerability? Please open a private security advisory on GitHub rather than a public issue.

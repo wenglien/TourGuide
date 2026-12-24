@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../services/i18n';
+import { useGoogleMaps } from '../../services/googleReady';
 import type { TimeOfDay } from '../../types';
 import './ItineraryMap.css';
 
@@ -14,6 +15,12 @@ interface Location {
     lng: number;
 }
 
+interface MapClick {
+    latLng: { lat: () => number; lng: () => number };
+    placeId?: string;
+    stop?: () => void;
+}
+
 interface Place {
     name: string;
     location: Location;
@@ -26,6 +33,8 @@ interface ItineraryMapProps {
     center?: Location;
     selectedIndex?: number;
     onSelectPlace?: (index: number) => void;
+    /** Tapping the map pins a place there. `placeId` is set when a labelled place was tapped. */
+    onPin?: (at: Location, placeId?: string) => void;
 }
 
 // Light-theme line colours; Google Maps needs literal values.
@@ -59,7 +68,7 @@ function stationIcon(label: string, color: string, active: boolean) {
     return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), size };
 }
 
-export const ItineraryMap: React.FC<ItineraryMapProps> = ({ places, center, selectedIndex = -1, onSelectPlace }) => {
+export const ItineraryMap: React.FC<ItineraryMapProps> = ({ places, center, selectedIndex = -1, onSelectPlace, onPin }) => {
     const { t } = useLanguage();
     const mapRef = useRef<HTMLDivElement>(null);
     const [map, setMap] = useState<any>(null);
@@ -67,22 +76,37 @@ export const ItineraryMap: React.FC<ItineraryMapProps> = ({ places, center, sele
     const fittedKey = useRef('');
     const [visibleTick, setVisibleTick] = useState(0);
     const selectRef = useRef(onSelectPlace);
-    useLayoutEffect(() => { selectRef.current = onSelectPlace; });
+    const pinRef = useRef(onPin);
+    useLayoutEffect(() => { selectRef.current = onSelectPlace; pinRef.current = onPin; });
+    const maps = useGoogleMaps();
+    const canPin = Boolean(onPin);
+    // An empty map is still useful when it can be pinned.
+    const showMap = maps === 'ready' && (places.length > 0 || canPin);
 
     useEffect(() => {
-        if (!mapRef.current || !window.google?.maps) return;
+        if (!showMap || !mapRef.current) return;
         const initial = center || places.find((p) => p.location?.lat)?.location || { lat: 25.033, lng: 121.5654 };
-        setMap(new window.google.maps.Map(mapRef.current, {
+        const created = new window.google.maps.Map(mapRef.current, {
             center: initial,
             zoom: 14,
-            styles: MAP_STYLE,
+            // labelled places can be tapped to add them, so they stay visible while pinning
+            styles: canPin ? MAP_STYLE.slice(1) : MAP_STYLE,
+            clickableIcons: canPin,
             disableDefaultUI: true,
             zoomControl: true,
             gestureHandling: 'cooperative',
-        }));
+        });
+        if (canPin) {
+            created.addListener('click', (e: MapClick) => {
+                e.stop?.(); // keep Google's own info window closed
+                pinRef.current?.({ lat: e.latLng.lat(), lng: e.latLng.lng() }, e.placeId);
+            });
+        }
+        fittedKey.current = '';
+        setMap(created);
         // the map is created once; later centre/places changes are handled below
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [showMap]);
 
     // Maps created while hidden (display: none) fit to a 0×0 box; refit once it becomes visible.
     useEffect(() => {
@@ -161,11 +185,15 @@ export const ItineraryMap: React.FC<ItineraryMapProps> = ({ places, center, sele
         }
     }, [map, places, selectedIndex, visibleTick]);
 
-    if (!window.google?.maps) {
+    if (maps === 'loading') {
+        return <div className="itinerary-map itinerary-map--empty"><p>{t('map.loading')}</p></div>;
+    }
+
+    if (maps === 'failed') {
         return <div className="itinerary-map itinerary-map--empty"><p>{t('map.error.load')}</p></div>;
     }
 
-    if (places.length === 0) {
+    if (!showMap) {
         return <div className="itinerary-map itinerary-map--empty"><p>{t('map.noData')}</p></div>;
     }
 

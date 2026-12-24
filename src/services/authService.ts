@@ -4,7 +4,7 @@ import {
     onAuthStateChanged,
     type User
 } from 'firebase/auth';
-import { auth, googleProvider } from './firebase';
+import { auth, clearLocalData, flushWrites, googleProvider } from './firebase';
 
 export const loginWithGoogle = async () => {
     try {
@@ -18,7 +18,14 @@ export const loginWithGoogle = async () => {
 
 export const logout = async () => {
     try {
+        // Vouchers are cached for offline use, so signing out must not leave them on a shared device.
+        // If edits are still waiting for a signal, keep the cache: clearing it would lose them.
+        const synced = await flushWrites();
         await signOut(auth);
+        if (!synced) return;
+        Object.keys(localStorage).filter((k) => k.startsWith('tg.trip.')).forEach((k) => localStorage.removeItem(k));
+        await clearLocalData().catch(() => undefined); // another tab is still using it
+        window.location.assign('/');
     } catch (error) {
         console.error('Logout error:', error);
         throw error;

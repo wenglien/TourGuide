@@ -66,6 +66,18 @@
 </tr>
 </table>
 
+### 旅程板
+
+儲存行程後，每一天都會放進一個旅程板（`/t/:id`）。也可以在「我的旅程」建立空白的。
+
+- **行程**：搜尋景點或直接點地圖釘選，拖曳調整順序，自動算每一段的步行、大眾運輸和開車時間。順序繞路時會告訴你多繞幾公里，並提供順路的排法。標示「估算」的時間是用距離推算，不是 Google 的資料。
+- **共編**：傳邀請連結給旅伴，大家即時修改同一份。建立者可以移除成員或換新連結。
+- **憑證**：匯入 `.eml` 信件、`.ics` 行事曆、PDF、截圖，或貼上確認信。解析在裝置上進行，存檔前由你確認。沒有轉寄用的信箱，那需要另外架收信伺服器。
+- **分帳**：記誰先付、分給誰，可用不同幣別，並算出最少筆數的還款方式。
+- **行前**：確認哪些資料已存到裝置、下載 PDF 和附提醒的行事曆檔，並列出還沒到官網確認的景點。
+
+旅程板離線時能看也能改，但沒有地圖和導航。營業時間只有平常的每週時段，國定假日和售完的票仍要到官網確認。
+
 ### 關於這個外觀
 
 像素只出現在物件上：？方塊、金幣、小旅人、缺角的方塊邊框、分格的進度條，還有每一頁底部的磚塊地面。文字則保持清晰，用 Chiron GoRound TC（圓體），時鐘和分數用 Bungee。所有動作都像 8-bit 遊戲一樣一格一格跳。系統開啟「減少動態效果」時，自己會動的東西都會停下來。完整規則記在 [DESIGN.md](DESIGN.md)。
@@ -113,6 +125,10 @@ Vite 在建置時讀取這些變數，它們**會被打包進瀏覽器端的程�
 | `npm run build` | 型別檢查並建置到 `dist/` |
 | `npm run preview` | 在本機預覽正式版 |
 | `npm run lint` | 執行 ESLint |
+| `npm test` | 單元測試：排程、營業時間、分帳、憑證匯入 |
+| `npm run test:rules` | Firestore 規則測試（模擬器需要 Java） |
+| `npm run emulators` | 本機的 Auth 與 Firestore；App 要用 `VITE_FIREBASE_EMULATORS=1` 啟動 |
+| `npm run deploy:rules` | 部署 `config/firestore.rules`。**會取代專案現有的規則**，請先比對 |
 | `npm run deploy` | 建置並部署到 Firebase Hosting（請先把 `config/.firebaserc` 改成你的專案） |
 | `node tools/gen-pixel-sprites.mjs src/assets/pixel` | 從字元圖重新產生像素素材 |
 | `python3 tools/gen-readme-art.py <字型資料夾>` | 重新產生 README 的圖（需要 `fonttools`，以及腳本裡列出的字型檔） |
@@ -144,6 +160,7 @@ src/
     walk/       單次散步結果
     route-line/ 路線圖 RouteLine、時間軸關卡 DayScrubber、載入條
     stamps/     像素紀念章
+    board/      旅程板：共編行程、憑證、分帳、離線
     trips/      「我的旅程」：行程、紀念章冊、成就
     shared/     公開分享頁
   components/   地圖、地址自動完成、預算金幣條、排序清單
@@ -168,7 +185,7 @@ TourGuide 是純前端應用，所有 `VITE_` 開頭的變數，任何訪客都�
 > **別放你在意的 Groq 金鑰上線。** 正式環境請把 LLM 呼叫移到自己的後端（例如 Cloud Function），金鑰留在伺服器端。在那之前，請替金鑰設定用量上限。
 
 - **限制 Google Maps 金鑰**：設定 HTTP 參照網址限制，並只開放上面列出的 API。
-- **寫好 Firestore 與 Storage 安全規則**：使用者只能讀寫自己的資料，分享出去的行程是唯一的公開讀取。
+- **部署 `config/firestore.rules`**（`npm run deploy:rules`）：沒有它，旅程板無法使用。使用者只能存取自己的資料和加入的旅程，公開分享的行程是唯一的公開讀取。這裡不含 Storage 規則，請自行撰寫。
 - 不要提交 `.env`。它已在 `.gitignore` 中，`.env.example` 只列變數名稱。
 
 發現安全問題？請在 GitHub 開一個私人的 security advisory，不要直接開公開 issue。

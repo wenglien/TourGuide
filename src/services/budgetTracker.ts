@@ -53,11 +53,12 @@ export async function addExpense(expense: Omit<Expense, 'id' | 'timestamp'>): Pr
 /**
  * Get expenses for an itinerary
  */
-export async function getItineraryExpenses(itineraryId: string): Promise<Expense[]> {
+export async function getItineraryExpenses(itineraryId: string, userId: string): Promise<Expense[]> {
     try {
         const q = query(
             collection(db, 'expenses'),
-            where('itineraryId', '==', itineraryId)
+            where('itineraryId', '==', itineraryId),
+            where('userId', '==', userId)
         );
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => ({
@@ -95,9 +96,10 @@ export async function getUserExpenses(userId: string): Promise<Expense[]> {
  */
 export async function calculateBudgetStatus(
     itineraryId: string,
+    userId: string,
     estimatedBudget: { min: number; max: number; currency: string }
 ): Promise<BudgetStatus> {
-    const expenses = await getItineraryExpenses(itineraryId);
+    const expenses = await getItineraryExpenses(itineraryId, userId);
     
     const breakdown = {
         transport: 0,
