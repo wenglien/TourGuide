@@ -1,5 +1,5 @@
 import React from 'react';
-import { GripVertical } from 'lucide-react';
+import { useLanguage } from '../../services/i18n';
 import type { TimeOfDay } from '../../types';
 import { useHoldDrag, type MoveStation } from './useHoldDrag';
 import './RouteLine.css';
@@ -63,7 +63,8 @@ function railStyle(progress: number): React.CSSProperties {
 }
 
 export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, selectLabel, onMove }) => {
-    const { listRef, onPointerDown } = useHoldDrag(onMove);
+    const { t } = useLanguage();
+    const { listRef, onPointerDown } = useHoldDrag(onMove, (n) => t('plan2.reorder.slot', { n }));
     const offsets: number[] = [];
     segments.reduce((n, seg, i) => { offsets[i] = n; return n + seg.stations.length; }, 0);
     return (
@@ -145,7 +146,7 @@ export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, se
                                         {trainAtTop && <span className="rl-train rl-train--arriving" />}
                                     </span>
                                     <div className="rl-station">
-                                        {onMove && <span className="rl-grip" aria-hidden="true"><GripVertical size={20} /></span>}
+                                        {onMove && <span className="rl-grip" aria-hidden="true"><span className="px-grip" /></span>}
                                         {st.onSelect ? (
                                             <button
                                                 type="button"

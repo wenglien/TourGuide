@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useLanguage } from '../../services/i18n';
 import './DraggablePlaceList.css';
 
@@ -164,7 +164,7 @@ export const DraggablePlaceList: React.FC<DraggablePlaceListProps> = ({
                                 onTouchMove={handleTouchMove}
                                 onTouchEnd={handleTouchEnd}
                             >
-                                <GripVertical size={18} />
+                                <span className="px-grip" />
                             </span>
                         )}
                         <span className="reorder__index num">{index + 1}</span>
