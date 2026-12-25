@@ -173,6 +173,21 @@ export const PlanResult: React.FC<{ planner: Planner }> = ({ planner: p }) => {
         };
     });
 
+    const movePlace = (key: string, segmentKey: string, index: number) => {
+        const lists = p.slots.map(({ slot, trail }) => ({ id: trail.id, seg: `${slot}-${trail.id}`, places: trail.places }));
+        const keyOf = (id: string, place: TrailPlace, i: number) => place.place_id || `${id}-${i}`;
+        const from = lists.find((l) => l.places.some((x, i) => keyOf(l.id, x, i) === key));
+        const to = lists.find((l) => l.seg === segmentKey);
+        // a time slot keeps at least one place
+        if (!from || !to || (from !== to && from.places.length < 2)) return;
+        const moved = from.places.find((x, i) => keyOf(from.id, x, i) === key)!;
+        const rest = from.places.filter((x) => x !== moved);
+        const target = from === to ? [...rest] : [...to.places];
+        target.splice(index, 0, moved);
+        if (from !== to) p.writeTrailPlaces(from.id, rest);
+        if (target.some((x, i) => x !== to.places[i]) || target.length !== to.places.length) p.writeTrailPlaces(to.id, target);
+    };
+
     return (
         <div className="plan-result">
             <ResultHeader
@@ -253,7 +268,7 @@ export const PlanResult: React.FC<{ planner: Planner }> = ({ planner: p }) => {
             <div className={`result-body result-body--${view}`} aria-busy={p.isRefreshing}>
                 <section className="result-line" aria-label={t('plan2.view.line')}>
                     {segments.length > 0 ? (
-                        <RouteLine segments={segments} now={position} animate={p.freshResult} selectLabel={t('plan2.place.details')} />
+                        <RouteLine segments={segments} now={position} animate={p.freshResult} selectLabel={t('plan2.place.details')} onMove={movePlace} />
                     ) : (
                         <div className="empty">
                             <p>{t('plan2.empty')}</p>

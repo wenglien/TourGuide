@@ -274,3 +274,35 @@
   @keyframes px-run { from { left: 0; } to { left: calc(100% - 28px); } }
   @keyframes px-hop { 50% { transform: translateY(-6px); background-image: url('../../assets/pixel/hiker-step.svg'); } }
 }
+
+/* ---------- press and hold to reorder ---------- */
+.rl--movable .rl-row--station {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (hover: hover) {
+  .rl--movable .rl-row--station { cursor: grab; }
+}
+/* the scroll reveal clips rows, which would cut off a lifted one */
+.rl--dragging .rl-row { animation: none !important; }
+.rl--dragging, .rl--dragging * { cursor: grabbing !important; }
+.rl-row--station.is-lifted {
+  position: relative;
+  z-index: 30;
+  background: var(--surface);
+  box-shadow: var(--pixel-edge), var(--shadow-pop);
+}
+.rl-row--station.is-drop-before,
+.rl-row--station.is-drop-after { position: relative; }
+.rl-row--station.is-drop-before::after,
+.rl-row--station.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--stamp);
+}
+.rl-row--station.is-drop-before::after { top: -3px; }
+.rl-row--station.is-drop-after::after { bottom: -3px; }

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { TimeOfDay } from '../../types';
+import { useHoldDrag, type MoveStation } from './useHoldDrag';
 import './RouteLine.css';
 
 export interface Station {
@@ -47,6 +48,8 @@ interface RouteLineProps {
     /** Draw the line in on mount. Use once per freshly generated route. */
     animate?: boolean;
     selectLabel?: string;
+    /** Lets stations be dragged into a new order. */
+    onMove?: MoveStation;
 }
 
 const Train: React.FC<{ progress: number }> = ({ progress }) => (
@@ -58,11 +61,16 @@ function railStyle(progress: number): React.CSSProperties {
     return { '--rail-cut': `${Math.round(progress * 100)}%` } as React.CSSProperties;
 }
 
-export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, selectLabel }) => {
+export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, selectLabel, onMove }) => {
+    const { listRef, onPointerDown } = useHoldDrag(onMove);
     const offsets: number[] = [];
     segments.reduce((n, seg, i) => { offsets[i] = n; return n + seg.stations.length; }, 0);
     return (
-    <ol className={`rl ${animate ? 'rl--animate' : ''} ${now ? 'rl--tracking' : ''}`}>
+    <ol
+        ref={listRef}
+        onPointerDown={onPointerDown}
+        className={`rl ${animate ? 'rl--animate' : ''} ${now ? 'rl--tracking' : ''} ${onMove ? 'rl--movable' : ''}`}
+    >
         {segments.map((seg, segIndex) => {
             const firstFlat = offsets[segIndex];
             const trainInHead = Boolean(now?.moving && now.index === firstFlat && segIndex > 0 && !seg.stations[0]?.legBefore);
@@ -71,6 +79,7 @@ export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, se
             <li
                 key={seg.key}
                 className="rl-seg"
+                data-seg={seg.key}
                 data-slot={seg.slot}
                 style={{ '--seg': segIndex } as React.CSSProperties}
             >
@@ -127,6 +136,7 @@ export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, se
                                 <div
                                     className={`rl-row rl-row--station ${isEnd ? 'is-end' : ''} ${st.active ? 'is-active' : ''} ${stationState}`}
                                     data-flat={idx}
+                                    data-key={st.key}
                                 >
                                     <span className="rl-time num">{st.time}</span>
                                     <span className="rl-rail" aria-hidden="true">
