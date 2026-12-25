@@ -133,6 +133,8 @@ Vite reads these at build time, and they **end up in the browser bundle**. Read 
 | `node tools/gen-pixel-sprites.mjs src/assets/pixel` | Redraw the pixel sprites from their character maps |
 | `python3 tools/gen-readme-art.py <font-dir>` | Redraw the README art (needs `fonttools` and the font files listed in the script) |
 
+Pushing to `main` deploys the site through `.github/workflows/deploy.yml`; the two GitHub secrets it needs are listed at the top of that file. Firestore rules are not deployed automatically.
+
 </details>
 
 <details>

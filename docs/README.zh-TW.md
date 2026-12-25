@@ -133,6 +133,8 @@ Vite 在建置時讀取這些變數，它們**會被打包進瀏覽器端的程�
 | `node tools/gen-pixel-sprites.mjs src/assets/pixel` | 從字元圖重新產生像素素材 |
 | `python3 tools/gen-readme-art.py <字型資料夾>` | 重新產生 README 的圖（需要 `fonttools`，以及腳本裡列出的字型檔） |
 
+推到 `main` 會由 `.github/workflows/deploy.yml` 自動部署網站。需要的兩個 GitHub Secrets 寫在該檔案開頭。Firestore 規則不會自動部署。
+
 </details>
 
 <details>
