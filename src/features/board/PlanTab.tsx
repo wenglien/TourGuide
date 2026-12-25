@@ -164,6 +164,16 @@ export const PlanTab: React.FC<PlanTabProps> = ({ trip, day, onDay, stops, timed
         });
     });
 
+    const move = (key: string, segmentKey: string, index: number) => {
+        const moved = stops.find((s) => s.id === key);
+        const at = segments.findIndex((s) => s.key === segmentKey);
+        if (!moved || at < 0) return;
+        const before = segments.slice(0, at).flatMap((s) => s.stations).filter((s) => s.key !== key).length;
+        const next = stops.filter((s) => s.id !== key);
+        next.splice(before + index, 0, moved);
+        run(reorderStops(trip.id, next));
+    };
+
     const editing = stops.find((s) => s.id === openStop);
     const legIndex = stops.findIndex((s) => s.id === openLeg);
     const travel = timed.reduce((n, x) => n + (x.legBefore?.minutes ?? 0), 0);
@@ -210,7 +220,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({ trip, day, onDay, stops, timed
                 <div className="result-line board-line">
                     {stops.length > 1 && (
                         <div className="board-line__tools">
-                            <p className="subtle num">{t('board.day.summary', { n: stops.length, km: pathKm(stops).toFixed(1), min: travel })}</p>
+                            <p className="subtle num">{t('board.day.summary', { n: stops.length, km: pathKm(stops).toFixed(1), min: travel })}<br />{t('plan2.reorder.hold')}</p>
                             <button className="btn btn-ghost btn-sm" aria-pressed={reordering} onClick={() => setReordering((v) => !v)}>
                                 {reordering ? <ListOrdered size={15} aria-hidden="true" /> : <ArrowUpDown size={15} aria-hidden="true" />}
                                 {t(reordering ? 'plan2.slot.doneEditing' : 'plan2.slot.edit')}
@@ -224,7 +234,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({ trip, day, onDay, stops, timed
                             onRemove={(sid) => { const s = stops.find((x) => x.id === sid); if (s) void remove(s); }}
                         />
                     ) : stops.length > 0 ? (
-                        <RouteLine segments={segments} now={tracking ? linePosition(clockStops, state) : null} selectLabel={t('common.edit')} />
+                        <RouteLine segments={segments} now={tracking ? linePosition(clockStops, state) : null} selectLabel={t('common.edit')} onMove={move} />
                     ) : (
                         <p className="muted">{t('board.day.empty')}</p>
                     )}

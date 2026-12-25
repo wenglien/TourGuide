@@ -18,6 +18,7 @@
   transition: opacity 120ms;
 }
 .reorder__item.is-dragging { opacity: 0.4; }
+.reorder__item.is-dragging .px-grip { background-color: var(--coin); color: var(--on-coin); }
 .reorder__item.is-over { --edge: var(--stamp); }
 
 .reorder__handle {

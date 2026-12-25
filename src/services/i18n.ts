@@ -721,6 +721,8 @@ const translations: Translations = {
     'plan2.needLocation': { 'zh-TW': '從建議清單選一個目的地，才能使用這個功能。', 'en': 'Pick a destination from the suggestions to use this.' },
     'plan2.remove.title': { 'zh-TW': '從路線移除「{name}」？', 'en': 'Remove “{name}” from the route?' },
     'plan2.remove.confirm': { 'zh-TW': '移除', 'en': 'Remove' },
+    'plan2.reorder.hold': { 'zh-TW': '拖右側把手或按住景點，可調整順序。', 'en': 'Drag the grip, or press and hold a stop.' },
+    'plan2.reorder.slot': { 'zh-TW': '放到第 {n} 站', 'en': 'Drop as stop {n}' },
     'plan2.reorder.hint': { 'zh-TW': '拖曳或用箭頭調整順序。', 'en': 'Drag, or use the arrows, to reorder.' },
     'plan2.reorder.up': { 'zh-TW': '把 {name} 往前移', 'en': 'Move {name} up' },
     'plan2.reorder.down': { 'zh-TW': '把 {name} 往後移', 'en': 'Move {name} down' },

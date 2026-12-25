@@ -1,0 +1,58 @@
+# Deploys Firebase Hosting on every push to main.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   DOTENV                    the whole contents of your .env file
+#   FIREBASE_SERVICE_ACCOUNT  the JSON key of a service account with the "Firebase Hosting Admin" role
+# Firestore rules are not deployed here; run `npm run deploy:rules` yourself after reviewing changes.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Write .env
+        env:
+          DOTENV: ${{ secrets.DOTENV }}
+        run: |
+          printf '%s\n' "$DOTENV" | tr -d '\r' > .env
+          # A missing key builds fine and ships a broken site, so stop here instead.
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_GOOGLE_MAPS_API_KEY VITE_GROQ_API_KEY; do
+            grep -Eq "^$name=.+" .env || { echo "::error::$name is missing from the DOTENV secret"; exit 1; }
+          done
+          if grep -Eq '^VITE_FIREBASE_EMULATORS=.?1' .env; then
+            echo "::error::Remove VITE_FIREBASE_EMULATORS from the DOTENV secret"; exit 1
+          fi
+
+      - name: Build and deploy
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          npm_config_yes: 'true'
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is not set"; exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npm run deploy

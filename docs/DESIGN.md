@@ -177,3 +177,12 @@ A saved trip is a board at `/t/:id` (`src/features/board`), not a snapshot. It r
 - **Offline**: Firestore's local cache is the offline store. Attachments live in Firestore instead of Storage so the same cache covers them, which limits each to about 0.9 MB. Never `await` a write without `written()`, because offline it doesn't resolve until there's a signal.
 - **Opening hours**: the board never says a place *is* open. It says the visit fits the usual hours and is not confirmed, until someone ticks that they checked the official site for that date. Moving the stop to another day clears the tick.
 - **Fixed times** are for reservations. The shorter-order suggestion never moves them or the first stop.
+
+## Reordering: 「搬方塊」 (2026-12-25)
+Dragging a stop is a scene from the level, not a generic sortable list.
+
+- **Grip** (`.px-grip`): a studded block. It means "this can be picked up", here and in the reorder list. It turns coin yellow only while held.
+- **In hand**: the stop becomes a raised panel. Its node turns into a ? block and the traveller walks underneath, carrying it. The time disappears, because it no longer applies.
+- **Landing slot**: the other stops step aside in four frames and leave a brick ledge. The dashed spot takes the line colour of the part of the day it sits in, and a tag on the panel says which stop it will be.
+- **Set down**: the stop drops in, its block is bumped and pays a coin. Dropping it back where it was pays nothing.
+- With reduced motion the same states show without movement.

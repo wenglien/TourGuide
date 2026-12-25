@@ -274,3 +274,139 @@
   @keyframes px-run { from { left: 0; } to { left: calc(100% - 28px); } }
   @keyframes px-hop { 50% { transform: translateY(-6px); background-image: url('../../assets/pixel/hiker-step.svg'); } }
 }
+
+/* ---------- reorder: the traveller carries a stop to a new ledge ---------- */
+.rl { position: relative; }
+.rl--movable .rl-row--station {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.rl--movable .rl-station { position: relative; padding-right: 48px; }
+.rl-grip {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+}
+.rl-grip:hover { color: var(--ink); }
+.rl-grip:hover .px-grip { --edge: var(--rule-strong); background-color: var(--surface); }
+@media (hover: hover) {
+  .rl--movable .rl-row--station { cursor: grab; }
+}
+
+/* the scroll reveal clips rows, which would cut off a lifted one */
+.rl--dragging .rl-row { animation: none !important; }
+.rl--dragging, .rl--dragging * { cursor: grabbing !important; }
+/* travel times are about to change, so they step back */
+.rl--dragging .rl-row--leg .rl-leg { opacity: 0.3; }
+
+/* the stop in hand: a raised panel whose node is a ? block held over the traveller's head */
+.rl-row--station.is-lifted { position: relative; z-index: 30; }
+.rl-row--station.is-lifted::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px 8px;
+  z-index: -1;
+  background: var(--surface);
+  box-shadow: var(--pixel-edge), inset 0 -4px 0 var(--surface-2), 8px 12px 0 0 rgba(16, 18, 43, 0.28);
+}
+.is-lifted .rl-rail::before { display: none; }
+.is-lifted .rl-train { display: none; }
+.is-lifted .rl-time { visibility: hidden; }
+.is-lifted .rl-node {
+  width: 26px;
+  height: 26px;
+  margin-top: 0;
+  border: 0;
+  background: url('../../assets/pixel/qblock.svg') 0 0 / 100% 100% no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.is-lifted .rl-rail::after {
+  content: '';
+  position: absolute;
+  top: 27px;
+  left: 50%;
+  width: 28px;
+  height: 32px;
+  margin-left: -14px;
+  background: url('../../assets/pixel/hiker.svg') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.is-lifted .rl-grip .px-grip { --edge: var(--on-coin); background-color: var(--coin); color: var(--on-coin); }
+
+/* where it will land: a brick ledge with an empty spot, in the colour of that part of the day */
+.rl-landing {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 0 8px;
+  pointer-events: none;
+}
+.rl-landing::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0 24px;
+  border: 3px dashed var(--line);
+  background: color-mix(in srgb, var(--line) 16%, transparent);
+}
+.rl-landing::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 16px;
+  background: var(--ground-art) 0 0 / 16px 16px repeat-x;
+  box-shadow: 0 -3px 0 var(--edge);
+  image-rendering: pixelated;
+}
+/* the tag rides on the panel, where a finger or the panel itself can't cover it */
+.is-lifted::after {
+  content: attr(data-drop);
+  position: absolute;
+  top: -34px;
+  left: 0;
+  padding: 2px 10px;
+  background: var(--line);
+  color: #fff;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--edge), inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+}
+:root[data-theme="dark"] .is-lifted::after { color: var(--paper); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .is-lifted::after { color: var(--paper); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* the others step aside in frames */
+  .rl--dragging .rl-row:not(.is-lifted) { transition: transform 160ms steps(4); }
+  .rl--movable .rl-row--station:hover .px-grip { animation: wiggle 240ms steps(2) 2; }
+  .is-lifted::before { animation: rl-lift 180ms steps(3); }
+  .is-lifted .rl-node { animation: rl-carry 400ms steps(1) infinite; }
+  .is-lifted .rl-rail::after { animation: rl-walk 400ms steps(1) infinite; }
+  .rl-landing::before { animation: rl-slot-blink 800ms steps(1) infinite; }
+  /* set down: the stop drops in and its block gets bumped (the coin comes from fxStore) */
+  .rl .rl-row--station.is-landed { animation: rl-land 360ms steps(6); }
+  .is-landed .rl-node { animation: rl-bump 300ms steps(3) 120ms; }
+
+  @keyframes rl-lift { from { transform: translateY(10px); } }
+  @keyframes rl-carry { 50% { translate: 0 -2px; } }
+  @keyframes rl-walk { 50% { background-image: url('../../assets/pixel/hiker-step.svg'); translate: 0 -2px; } }
+  @keyframes rl-slot-blink { 50% { border-color: color-mix(in srgb, var(--line) 45%, transparent); } }
+  @keyframes rl-land {
+    0% { transform: translateY(-16px); }
+    50% { transform: translateY(4px); }
+    75% { transform: translateY(-3px); }
+    100% { transform: none; }
+  }
+  @keyframes rl-bump { 50% { translate: 0 -8px; } }
+}

@@ -260,6 +260,23 @@ textarea.input { min-height: 112px; resize: vertical; }
   color: var(--ink-2);
 }
 
+/* ---------- grip: a studded block, for anything that can be picked up ---------- */
+.px-grip {
+  --px: 2px;
+  --edge: var(--ink-3); /* quiet until pointed at or held */
+  --stud: linear-gradient(currentColor 0 0);
+  display: block;
+  width: 22px;
+  height: 26px;
+  background:
+    var(--stud) 5px 6px / 4px 4px, var(--stud) 13px 6px / 4px 4px,
+    var(--stud) 5px 12px / 4px 4px, var(--stud) 13px 12px / 4px 4px,
+    var(--stud) 5px 18px / 4px 4px, var(--stud) 13px 18px / 4px 4px;
+  background-repeat: no-repeat;
+  background-color: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow: var(--pixel-edge), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
 /* ---------- segmented meters: HP bars, XP bars ---------- */
 /* :where() keeps the defaults at zero specificity, so a meter's own class can recolour it
    whatever order the stylesheets load in */
