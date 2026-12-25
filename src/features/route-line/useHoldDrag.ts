@@ -9,7 +9,7 @@ const EDGE = 90;
 export type MoveStation = (key: string, segmentKey: string, index: number) => void;
 
 /**
- * Press and hold a station to drag it (mouse: just drag). Rows are found through
+ * Drag a station by its grip, or press and hold anywhere on it (mouse: just drag). Rows are found through
  * `data-key` / `data-seg`, and styled directly so a drag doesn't re-render the line.
  */
 export function useHoldDrag(onMove?: MoveStation) {
@@ -41,7 +41,8 @@ export function useHoldDrag(onMove?: MoveStation) {
         cleanup.current?.();
 
         const id = e.pointerId;
-        const touch = e.pointerType === 'touch';
+        // the grip drags at once; elsewhere a finger has to hold first, so swipes still scroll
+        const touch = e.pointerType === 'touch' && !target.closest('.rl-grip');
         const startX = e.clientX;
         const startY = e.clientY;
         const startScroll = window.scrollY;

@@ -306,3 +306,16 @@
 }
 .rl-row--station.is-drop-before::after { top: -3px; }
 .rl-row--station.is-drop-after::after { bottom: -3px; }
+.rl--movable .rl-station { position: relative; padding-right: 48px; }
+.rl-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+}

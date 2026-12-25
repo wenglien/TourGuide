@@ -1,4 +1,5 @@
 import React from 'react';
+import { GripVertical } from 'lucide-react';
 import type { TimeOfDay } from '../../types';
 import { useHoldDrag, type MoveStation } from './useHoldDrag';
 import './RouteLine.css';
@@ -144,6 +145,7 @@ export const RouteLine: React.FC<RouteLineProps> = ({ segments, now, animate, se
                                         {trainAtTop && <span className="rl-train rl-train--arriving" />}
                                     </span>
                                     <div className="rl-station">
+                                        {onMove && <span className="rl-grip" aria-hidden="true"><GripVertical size={20} /></span>}
                                         {st.onSelect ? (
                                             <button
                                                 type="button"
